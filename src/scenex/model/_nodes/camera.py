@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, computed_field
 
 from .node import Node
 
@@ -31,3 +31,9 @@ class Camera(Node):
     center: Position = Field(
         default=(0, 0, 0), description="Center position of the view."
     )
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def bounding_box(self) -> None:
+        """Cameras don't have bounding boxes."""
+        return None
