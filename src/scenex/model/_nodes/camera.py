@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import math
 from typing import TYPE_CHECKING, Literal
 
+import numpy as np
+import pylinalg as la
 from pydantic import Field, computed_field
 
 from scenex.utils import projections
@@ -10,6 +13,9 @@ from .node import Node
 
 if TYPE_CHECKING:
     from scenex.model._transform import Transform
+
+Vector3D = tuple[float, float, float]
+Position3D = np.ndarray
 
 
 class Camera(Node):
@@ -48,3 +54,88 @@ class Camera(Node):
     def bounding_box(self) -> None:
         """Cameras don't have bounding boxes."""
         return None
+
+    @property
+    def forward(self) -> Vector3D:
+        """The forward direction of the camera in world space, as a unit vector."""
+        position = self.transform.map((0, 0, 0))[:3]
+        further = self.transform.map((0, 0, -1))[:3]
+        vector = further - position
+        return tuple(vector / np.linalg.norm(vector))
+
+    @forward.setter
+    def forward(self, arg: Vector3D) -> None:
+        """Sets the forward direction of the camera."""
+        # Compute the quaternion needed to rotate from the current forward direction to
+        # the desired forward direction
+        dot_product = np.dot(self.forward, arg)
+        if np.abs(dot_product - 1) < 1e-6:
+            return  # No change needed
+        rot_quat = la.quat_from_vecs(self.forward, arg)
+
+        # Check if rotation quaternion is identity (no rotation needed)
+        if np.allclose(rot_quat, [0, 0, 0, 1], atol=1e-6):
+            return
+
+        rot_axis, rot_angle = la.quat_to_axis_angle(rot_quat)
+
+        # Rotate around the camera's current position
+        position = self.transform.map((0, 0, 0))[:3]
+        self.transform = (
+            self.transform.translated(-position)
+            .rotated(rot_angle * 180 / math.pi, rot_axis)
+            .translated(position)
+        )
+
+    @property
+    def up(self) -> Vector3D:
+        """The up direction of the camera in world space, as a unit vector."""
+        return tuple(self.transform.map((0, 1, 0)) - self.transform.map((0, 0, 0)))[:3]
+
+    @up.setter
+    def up(self, arg: Vector3D) -> None:
+        """Sets the up direction of the camera.
+
+        Does not affect the forward direction of the camera so long as the new up
+        direction is perpendicular to the existing forward direction.
+        """
+        dot_product = np.dot(self.up, arg)
+        if np.abs(dot_product - 1) < 1e-6:
+            return  # No change needed
+        # Compute the quaternion needed to rotate from the current up direction to
+        # the desired up direction
+        rot_quat = la.quat_from_vecs(self.up, arg)
+
+        # Check if rotation quaternion is identity (no rotation needed)
+        if np.allclose(rot_quat, [0, 0, 0, 1], atol=1e-6):
+            return
+
+        rot_axis, rot_angle = la.quat_to_axis_angle(rot_quat)
+
+        # Rotate around the camera's current position
+        position = self.transform.map((0, 0, 0))[:3]
+        self.transform = (
+            self.transform.translated(-position)
+            .rotated(rot_angle * 180 / math.pi, rot_axis)
+            .translated(position)
+        )
+
+    def look_at(self, target: Position3D, /, *, up: Vector3D | None = None) -> None:
+        """Adjusts the camera to look at a target point in the world.
+
+        Parameters
+        ----------
+        target: Position3D
+            The position in 3D space that the camera should look at.
+        up: Vector3D, optional
+            The up direction for the camera. If provided, this vector must be
+            perpendicular to the forward vector that results from looking at target.
+        """
+        position = self.transform.map((0, 0, 0))[:3]
+        self.forward = tuple(target - position)
+        if up is not None:
+            if np.linalg.norm(up) == 0:
+                raise ValueError("Up vector must be non-zero.")
+            if np.abs(np.dot(self.forward, up)) > 1e-6:
+                raise ValueError("Up vector must be perpendicular to forward vector.")
+            self.up = up
