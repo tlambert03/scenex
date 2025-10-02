@@ -2,6 +2,7 @@ import cmap
 import numpy as np
 
 import scenex as snx
+from scenex.utils.projections import zoom_to_fit
 
 try:
     from scenex.imgui import add_imgui_controls
@@ -39,6 +40,9 @@ view.scene.add_child(image)
 # both are optional, just for example
 # snx.use("pygfx")
 # snx.use("vispy")
+
+# Zoom camera to fit the scene
+zoom_to_fit(view)
 
 snx.show(view)
 if add_imgui_controls is not None:

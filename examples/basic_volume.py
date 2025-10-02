@@ -1,6 +1,7 @@
 import numpy as np
 
 import scenex as snx
+from scenex.utils import projections
 
 try:
     from imageio.v2 import volread
@@ -19,8 +20,10 @@ view = snx.View(
             ),
         ]
     ),
-    camera=snx.Camera(type="perspective"),
 )
+
+# Use perspective projection for 3D volume
+projections.zoom_to_fit(view, type="perspective")
 
 snx.show(view)
 snx.run()

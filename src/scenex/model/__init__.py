@@ -15,7 +15,7 @@ from cmap import Color, Colormap  # re-export
 from ._base import EventedBase, objects
 from ._canvas import Canvas
 from ._layout import Layout
-from ._nodes.camera import Camera, CameraType
+from ._nodes.camera import Camera
 from ._nodes.image import Image, InterpolationMode
 from ._nodes.node import AnyNode, Node
 from ._nodes.points import Points, ScalingMode, SymbolName
@@ -27,7 +27,6 @@ from ._view import View
 __all__ = [
     "AnyNode",
     "Camera",
-    "CameraType",
     "Canvas",
     "Color",
     "Colormap",

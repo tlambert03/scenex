@@ -124,8 +124,10 @@ def show(
     reg = get_adaptor_registry(backend=backend)
     reg.get_adaptor(canvas, create=True)
     for view in canvas.views:
-        cam = reg.get_adaptor(view.camera)
-        cam._snx_zoom_to_fit(0.1)
+        # Zoom camera to fit the scene
+        from scenex.utils.projections import zoom_to_fit
+
+        zoom_to_fit(view)
 
         # logger.debug("SHOW MODEL  %s", tree_repr(view.scene))
         # native_scene = view.scene._get_native()
