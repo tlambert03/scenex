@@ -2,6 +2,7 @@ import numpy as np
 import pytest
 
 import scenex as snx
+from scenex.app.events import Ray
 
 
 def test_camera_bounding_box() -> None:
@@ -88,3 +89,10 @@ def test_camera_look_at_invalid_up() -> None:
     # Up vector parallel to forward should raise error
     with pytest.raises(ValueError, match="perpendicular"):
         camera.look_at(target, up=(0.0, 0.0, -1.0))
+
+
+def test_camera_passes_through() -> None:
+    """Test that cameras don't intersect with rays."""
+    camera = snx.Camera()
+    ray = Ray(origin=(0, 0, 0), direction=(0, 0, 1))
+    assert camera.passes_through(ray) is None

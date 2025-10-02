@@ -12,6 +12,7 @@ from scenex.utils import projections
 from .node import Node
 
 if TYPE_CHECKING:
+    from scenex.app.events import Ray
     from scenex.model._transform import Transform
 
 Vector3D = tuple[float, float, float]
@@ -53,6 +54,10 @@ class Camera(Node):
     @property
     def bounding_box(self) -> None:
         """Cameras don't have bounding boxes."""
+        return None
+
+    def passes_through(self, ray: Ray) -> float | None:
+        # Cameras are not rendered objects
         return None
 
     @property

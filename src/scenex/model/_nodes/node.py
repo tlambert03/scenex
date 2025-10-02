@@ -23,6 +23,8 @@ if TYPE_CHECKING:
     import numpy.typing as npt
     from typing_extensions import Self, TypedDict, Unpack
 
+    from scenex.app.events import Ray
+
     from .camera import Camera
     from .image import Image
     from .points import Points
@@ -126,6 +128,27 @@ class Node(EventedBase):
         # Note the casting is important for pydantic
         # FIXME: Should just validate in pydantic
         return (tuple(float(m) for m in mi), tuple(float(m) for m in ma))  # type: ignore
+
+    def passes_through(self, ray: "Ray") -> float | None:
+        """Returns the depth t at which the provided ray intersects this node.
+
+        The ray, in this case, is defined by R(t) = ray_origin + ray_direction * t,
+        where t>=0
+
+        Parameters
+        ----------
+        ray : Ray
+            The ray passing through the scene
+
+        Returns
+        -------
+        t: float | None
+            The depth t at which the ray intersects the node, or None if it never
+            intersects.
+        """
+        raise NotImplementedError(
+            f"{self.__class__.__name__} must implement passes_through()"
+        )
 
     def add_child(self, child: "AnyNode") -> None:
         """Add a child node to this node."""
